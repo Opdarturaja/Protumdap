@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NID Auto-Fill Scanner</title>
+  <title>Step 1 - NID Verification Scanner</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
     body { margin: 0; padding: 12px; background: #f3f4f6; color: #111827; }
@@ -34,12 +34,14 @@
     <button class="btn blue" style="width:90px; margin:0;" onclick="saveKey()">Save</button>
   </div>
 
-  <h3 style="margin-top:14px;">২. NID কার্ড স্ক্যান করুন</h3>
+  <h3 style="margin-top:14px;">২. NID কার্ড স্ক্যান করুন (যাচাইকরণ পেজ)</h3>
   <div class="row">
     <input type="file" id="fileInp" accept="image/*" style="display:none" onchange="handleFile(event)" />
     <button class="btn blue" onclick="document.getElementById('fileInp').click()">📁 গ্যালারি</button>
     <button class="btn blue" id="camToggleBtn" onclick="toggleCam()">📷 ক্যামেরা চালু</button>
   </div>
+
+  <button class="btn gray" onclick="clearFields()">🗑️ মুছে নতুন স্ক্যান করুন</button>
 
   <div class="cam-wrap" id="camWrap">
     <video id="video" autoplay playsinline muted></video>
@@ -51,9 +53,9 @@
 
   <div class="card">
     <label>সম্পূর্ণ নাম (বাংলা)</label>
-    <input id="nameBn" placeholder="তাসলিমা আকতার" />
+    <input id="nameBn" placeholder="সম্পূর্ণ নাম (বাংলা)" />
     <label>সম্পূর্ণ নাম (ইংরেজি)</label>
-    <input id="nameEn" placeholder="TASLIMA AKTER" />
+    <input id="nameEn" placeholder="FULL NAME IN ENGLISH" />
     <label>জাতীয় পরিচিতি নম্বর (এনআইডি)</label>
     <input id="nid" placeholder="NID নম্বর" oninput="this.value=toEnDigits(this.value)" />
     <label>জন্ম তারিখ (DD/MM/YYYY)</label>
@@ -65,13 +67,12 @@
     </select>
   </div>
 
-  <button class="btn green" style="margin-top:10px;" onclick="copyData()">⚡ তথ্য কপি করুন (ফর্মে অটো-ফিল করতে)</button>
-  <button class="btn gray" onclick="clearFields()">🗑️ মুছে নতুন স্ক্যান করুন</button>
+  <button class="btn green" style="margin-top:10px;" onclick="copyData()">⚡ তথ্য কপি করুন</button>
   <div id="msg" style="color:#059669; font-weight:bold; text-align:center; margin-top:4px;"></div>
 
   <div class="help">
-    <b>ট্যাবলেটে ১ বার বুকমার্ক সেটআপ:</b> নিচের বাটনে ট্যাপ করে কোড কপি করুন, তারপর Chrome-এর <b>⋮ -> ☆ (Bookmark) -> Edit</b>-এ গিয়ে Name দিন <b>dss</b> এবং URL-এ পেস্ট করুন।
-    <button class="btn gray" style="margin-top:8px; margin-bottom:0;" onclick="copyBm()">📋 ট্যাবলেট বুকমার্ক কোড কপি করুন</button>
+    <b>১ম ধাপের আলাদা বুকমার্ক সেটআপ:</b> নিচের বাটনে ট্যাপ করে কোড কপি করুন, তারপর Chrome-এ Bookmark করে Name দিন <b>dss1</b> এবং URL-এ পেস্ট করুন।
+    <button class="btn gray" style="margin-top:8px; margin-bottom:0;" onclick="copyBm()">📋 dss1 বুকমার্ক কোড কপি করুন</button>
   </div>
 </div>
 
@@ -96,8 +97,8 @@
   }
 
   function copyBm() {
-    const bm = "javascript:(()=>{var s=document.createElement('script');s.src='https://opdarturaja.github.io/Atu/fill.js?v='+Date.now();document.body.appendChild(s);})();";
-    navigator.clipboard.writeText(bm).then(() => alert("✅ বুকমার্ক কোড কপি হয়েছে!"));
+    const bm = "javascript:(()=>{var s=document.createElement('script');s.src='https://opdarturaja.github.io/Atu/step1.js?v='+Date.now();document.body.appendChild(s);})();";
+    navigator.clipboard.writeText(bm).then(() => alert("✅ dss1 বুকমার্ক কোড কপি হয়েছে!"));
   }
 
   function compressImage(source, w, h) {
@@ -167,7 +168,7 @@
 
     const prompt = `Extract Bangladesh NID card details EXACTLY as printed (keep typos verbatim, do NOT auto-correct).
 Rules:
-- Provide BOTH Bengali and English names (transliterate if one is missing).
+- Always provide BOTH Bengali and English names (transliterate if one is missing).
 - Convert Bengali digits (০-৯) in NID and DOB to English digits (0-9).
 - Return ONLY valid JSON without markdown:
 {"nameBn":"Verbatim Bengali name","nameEn":"VERBATIM ENGLISH CAPS","nid":"English digits only","dob":"DD/MM/YYYY","gender":"নারী or পুরুষ"}`;
@@ -196,10 +197,9 @@ Rules:
           document.getElementById("gender").value = d.gender;
         }
 
-        // অটোমেটিক কপিও করে রাখবে
         copyData(true);
         st.style.color = "#059669";
-        st.innerText = "✅ স্ক্যান ও অটো-কপি সম্পন্ন! এখন ফর্মে গিয়ে 'dss' ট্যাপ করুন।";
+        st.innerText = "✅ স্ক্যান ও অটো-কপি সম্পন্ন! এখন ফর্মে গিয়ে 'dss1' ট্যাপ করুন।";
         return;
       } catch (e) { errMsg = e.message; }
     }
@@ -218,7 +218,7 @@ Rules:
     };
     navigator.clipboard.writeText(JSON.stringify(payload)).then(() => {
       if (!silent) {
-        document.getElementById("msg").innerText = "✅ কপি হয়েছে! এখন যাচাইকরণ ফর্মে গিয়ে বুকমার্ক 'dss'-এ ট্যাপ করুন।";
+        document.getElementById("msg").innerText = "✅ কপি হয়েছে! এখন যাচাইকরণ ফর্মে গিয়ে বুকমার্ক 'dss1'-এ ট্যাপ করুন।";
       }
     });
   }
