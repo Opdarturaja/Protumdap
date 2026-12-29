@@ -3,12 +3,16 @@
     try {
       const txt = await navigator.clipboard.readText();
       if (!txt || !txt.trim()) {
-        return alert('ক্লিপবোর্ড ফাঁকা! আগে step1 স্ক্যানার থেকে NID স্ক্যান/কপি করুন।');
+        return alert('ক্লিপবোর্ড ফাঁকা! আগে স্ক্যানার পেজ থেকে NID স্ক্যান বা কপি করুন।');
+      }
+
+      if (txt.trim().startsWith('javascript:')) {
+        return alert('আপনার ক্লিপবোর্ডে এখনো বুকমার্ক কোডটি কপি করা আছে! আগে স্ক্যানার পেজে গিয়ে NID স্ক্যান করে "তথ্য কপি করুন" বাটনে চাপ দিন।');
       }
 
       const d = JSON.parse(txt);
       if (!d.__dssStep1) {
-        return alert('ভুল ফরম্যাট! আগে step1.html পেজ থেকে তথ্য কপি করুন।');
+        return alert('ভুল তথ্য কপি হয়েছে! আগে Protumdap স্ক্যানার পেজ থেকে NID স্ক্যান করে কপি করুন।');
       }
 
       const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
@@ -27,7 +31,6 @@
         e.offsetWidth > 40
       );
 
-      // যাচাইকরণ পেজের ৪টি টেক্সট ঘর: [0]=বাংলা নাম, [1]=ইংরেজি নাম, [2]=NID, [3]=জন্ম তারিখ
       if (inputs.length >= 4) {
         setVal(inputs[0], d.nameBn);
         setVal(inputs[1], d.nameEn);
@@ -35,7 +38,6 @@
         setVal(inputs[3], d.dob);
       }
 
-      // লিঙ্গ (নারী / পুরুষ) সিলেক্ট করা
       const sel = Array.from(document.querySelectorAll('select, .v-select, .v-input__slot, [role="combobox"]')).find(e =>
         (e.innerText || '').match(/নারী|পুরুষ|লিঙ্গ/)
       );
