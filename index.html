@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NID Auto-Fill Scanner</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; padding: 12px; background: #f3f4f6; color: #111827; }
+    .box { max-width: 560px; margin: 0 auto; background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h3 { margin: 0 0 10px; color: #1d4ed8; font-size: 16px; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+    .blue { background: #2563eb; color: #fff; }
+    .green { background: #059669; color: #fff; font-size: 16px; padding: 14px; }
+    .gray { background: #e5e7eb; color: #111827; font-size: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+
+    .cam-wrap { display: none; background: #111; border: 3px solid #111; border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+    #video { width: 100%; height: 220px; object-fit: cover; display: block; background: #000; }
+    .cam-btn { width: 100%; background: #059669; color: #fff; border: none; padding: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+    #status { font-weight: bold; color: #1d4ed8; margin: 8px 0; text-align: center; font-size: 14px; }
+    .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px; margin-top: 8px; }
+    label { font-size: 12px; font-weight: bold; color: #374151; display: block; margin-bottom: 3px; }
+    .help { background: #eff6ff; padding: 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; border-left: 4px solid #2563eb; margin-top: 12px; }
+  </style>
+</head>
+<body>
+<div class="box">
+  <h3>১. API Key (একবার সেভ করুন)</h3>
+  <div class="row">
+    <input type="password" id="apiKey" placeholder="Gemini API Key দিন" style="margin:0;" />
+    <button class="btn blue" style="width:90px; margin:0;" onclick="saveKey()">Save</button>
+  </div>
+
+  <h3 style="margin-top:14px;">২. NID কার্ড স্ক্যান করুন</h3>
+  <div class="row">
+    <input type="file" id="fileInp" accept="image/*" style="display:none" onchange="handleFile(event)" />
+    <button class="btn blue" onclick="document.getElementById('fileInp').click()">📁 গ্যালারি</button>
+    <button class="btn blue" id="camToggleBtn" onclick="toggleCam()">📷 ক্যামেরা চালু</button>
+  </div>
+
+  <div class="cam-wrap" id="camWrap">
+    <video id="video" autoplay playsinline muted></video>
+    <button class="cam-btn" onclick="snapPhoto()">📸 ছবি তুলুন ও স্ক্যান করুন</button>
+  </div>
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <div id="status"></div>
+
+  <div class="card">
+    <label>সম্পূর্ণ নাম (বাংলা)</label>
+    <input id="nameBn" placeholder="তাসলিমা আকতার" />
+    <label>সম্পূর্ণ নাম (ইংরেজি)</label>
+    <input id="nameEn" placeholder="TASLIMA AKTER" />
+    <label>জাতীয় পরিচিতি নম্বর (এনআইডি)</label>
+    <input id="nid" placeholder="NID নম্বর" oninput="this.value=toEnDigits(this.value)" />
+    <label>জন্ম তারিখ (DD/MM/YYYY)</label>
+    <input id="dob" placeholder="DD/MM/YYYY" oninput="this.value=toEnDigits(this.value)" />
+    <label>লিঙ্গ</label>
+    <select id="gender">
+      <option value="নারী">নারী</option>
+      <option value="পুরুষ">পুরুষ</option>
+    </select>
+  </div>
+
+  <button class="btn green" style="margin-top:10px;" onclick="copyData()">⚡ তথ্য কপি করুন (ফর্মে অটো-ফিল করতে)</button>
+  <button class="btn gray" onclick="clearFields()">🗑️ মুছে নতুন স্ক্যান করুন</button>
+  <div id="msg" style="color:#059669; font-weight:bold; text-align:center; margin-top:4px;"></div>
+
+  <div class="help">
+    <b>ট্যাবলেটে ১ বার বুকমার্ক সেটআপ:</b> নিচের বাটনে ট্যাপ করে কোড কপি করুন, তারপর Chrome-এর <b>⋮ -> ☆ (Bookmark) -> Edit</b>-এ গিয়ে Name দিন <b>dss</b> এবং URL-এ পেস্ট করুন।
+    <button class="btn gray" style="margin-top:8px; margin-bottom:0;" onclick="copyBm()">📋 ট্যাবলেট বুকমার্ক কোড কপি করুন</button>
+  </div>
+</div>
+
+<script>
+  const MODELS = ["gemini-3.5-flash-lite", "gemini-3-flash-preview"];
+  let stream = null;
+
+  function toEnDigits(str) {
+    if (!str) return "";
+    const bn = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    return String(str).replace(/[০-৯]/g, d => bn.indexOf(d));
+  }
+
+  window.onload = () => {
+    const k = localStorage.getItem("g_key");
+    if (k) document.getElementById("apiKey").value = k;
+  };
+
+  function saveKey() {
+    localStorage.setItem("g_key", document.getElementById("apiKey").value.trim());
+    alert("✅ API Key সেভ হয়েছে!");
+  }
+
+  function copyBm() {
+    const bm = "javascript:(()=>{var s=document.createElement('script');s.src='https://opdarturaja.github.io/Atu/fill.js?v='+Date.now();document.body.appendChild(s);})();";
+    navigator.clipboard.writeText(bm).then(() => alert("✅ বুকমার্ক কোড কপি হয়েছে!"));
+  }
+
+  function compressImage(source, w, h) {
+    const maxDim = 1024;
+    let nw = w, nh = h;
+    if (w > maxDim || h > maxDim) {
+      if (w > h) { nh = Math.round((h * maxDim) / w); nw = maxDim; }
+      else { nw = Math.round((w * maxDim) / h); nh = maxDim; }
+    }
+    const c = document.getElementById("canvas");
+    c.width = nw; c.height = nh;
+    c.getContext("2d").drawImage(source, 0, 0, nw, nh);
+    return c.toDataURL("image/jpeg", 0.80).split(",")[1];
+  }
+
+  async function toggleCam() {
+    const wrap = document.getElementById("camWrap");
+    const btn = document.getElementById("camToggleBtn");
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      wrap.style.display = "none";
+      btn.innerText = "📷 ক্যামেরা চালু";
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      const v = document.getElementById("video");
+      v.srcObject = stream;
+      await v.play();
+      wrap.style.display = "block";
+      btn.innerText = "❌ ক্যামেরা বন্ধ";
+    } catch (e) {
+      alert("ক্যামেরা চালু করা যায়নি: " + e.message);
+    }
+  }
+
+  function snapPhoto() {
+    const v = document.getElementById("video");
+    if (!v.videoWidth || !v.videoHeight) return alert("১ সেকেন্ড অপেক্ষা করে আবার চাপুন!");
+    processImage(compressImage(v, v.videoWidth, v.videoHeight));
+  }
+
+  async function handleFile(e) {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const img = await new Promise(res => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.src = URL.createObjectURL(f);
+    });
+    const b64 = compressImage(img, img.width, img.height);
+    URL.revokeObjectURL(img.src);
+    processImage(b64);
+  }
+
+  async function processImage(img64) {
+    const key = document.getElementById("apiKey").value.trim();
+    if (!key) return alert("আগে API Key দিন!");
+    const st = document.getElementById("status");
+    st.style.color = "#1d4ed8";
+    st.innerText = "⚡ দ্রুত স্ক্যান হচ্ছে...";
+
+    const prompt = `Extract Bangladesh NID card details EXACTLY as printed (keep typos verbatim, do NOT auto-correct).
+Rules:
+- Provide BOTH Bengali and English names (transliterate if one is missing).
+- Convert Bengali digits (০-৯) in NID and DOB to English digits (0-9).
+- Return ONLY valid JSON without markdown:
+{"nameBn":"Verbatim Bengali name","nameEn":"VERBATIM ENGLISH CAPS","nid":"English digits only","dob":"DD/MM/YYYY","gender":"নারী or পুরুষ"}`;
+
+    let errMsg = "";
+    for (const m of MODELS) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: img64 } }] }],
+            generationConfig: { temperature: 0 }
+          })
+        });
+        const j = await res.json();
+        if (j.error) { errMsg = j.error.message; continue; }
+        let raw = (j.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/gi, "").trim();
+        const d = JSON.parse(raw);
+
+        document.getElementById("nameBn").value = d.nameBn || "";
+        document.getElementById("nameEn").value = d.nameEn || "";
+        document.getElementById("nid").value = toEnDigits(d.nid || "").replace(/\D/g, "");
+        document.getElementById("dob").value = toEnDigits(d.dob || "");
+        if (d.gender === "পুরুষ" || d.gender === "নারী") {
+          document.getElementById("gender").value = d.gender;
+        }
+
+        // অটোমেটিক কপিও করে রাখবে
+        copyData(true);
+        st.style.color = "#059669";
+        st.innerText = "✅ স্ক্যান ও অটো-কপি সম্পন্ন! এখন ফর্মে গিয়ে 'dss' ট্যাপ করুন।";
+        return;
+      } catch (e) { errMsg = e.message; }
+    }
+    st.style.color = "#dc2626";
+    st.innerText = "❌ স্ক্যান ব্যর্থ: " + errMsg;
+  }
+
+  function copyData(silent = false) {
+    const payload = {
+      __dssStep1: true,
+      nameBn: document.getElementById("nameBn").value.trim(),
+      nameEn: document.getElementById("nameEn").value.trim(),
+      nid: toEnDigits(document.getElementById("nid").value).replace(/\D/g, ""),
+      dob: toEnDigits(document.getElementById("dob").value).trim(),
+      gender: document.getElementById("gender").value
+    };
+    navigator.clipboard.writeText(JSON.stringify(payload)).then(() => {
+      if (!silent) {
+        document.getElementById("msg").innerText = "✅ কপি হয়েছে! এখন যাচাইকরণ ফর্মে গিয়ে বুকমার্ক 'dss'-এ ট্যাপ করুন।";
+      }
+    });
+  }
+
+  function clearFields() {
+    ["nameBn", "nameEn", "nid", "dob"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("status").innerText = "";
+    document.getElementById("msg").innerText = "";
+  }
+</script>
+</body>
+</html>
