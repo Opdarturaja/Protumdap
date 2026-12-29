@@ -71,8 +71,8 @@
   <div id="msg" style="color:#059669; font-weight:bold; text-align:center; margin-top:4px;"></div>
 
   <div class="help">
-    <b>১ম ধাপের আলাদা বুকমার্ক সেটআপ:</b> নিচের বাটনে ট্যাপ করে কোড কপি করুন, তারপর Chrome-এ Bookmark করে Name দিন <b>dss1</b> এবং URL-এ পেস্ট করুন।
-    <button class="btn gray" style="margin-top:8px; margin-bottom:0;" onclick="copyBm()">📋 dss1 বুকমার্ক কোড কপি করুন</button>
+    <b>১ম ধাপের বুকমার্ক সেটআপ:</b> নিচের বাটনে ট্যাপ করে কোড কপি করুন, তারপর Chrome-এ Bookmark করে Name দিন <b>past</b> এবং URL-এ পেস্ট করুন।
+    <button class="btn gray" style="margin-top:8px; margin-bottom:0;" onclick="copyBm()">📋 past বুকমার্ক কোড কপি করুন</button>
   </div>
 </div>
 
@@ -97,8 +97,8 @@
   }
 
   function copyBm() {
-    const bm = "javascript:(()=>{var s=document.createElement('script');s.src='https://opdarturaja.github.io/Atu/step1.js?v='+Date.now();document.body.appendChild(s);})();";
-    navigator.clipboard.writeText(bm).then(() => alert("✅ dss1 বুকমার্ক কোড কপি হয়েছে!"));
+    const bm = "javascript:(()=>{var s=document.createElement('script');s.src='https://opdarturaja.github.io/Protumdap/step1.js?v='+Date.now();document.body.appendChild(s);})();";
+    navigator.clipboard.writeText(bm).then(() => alert("✅ past বুকমার্ক কোড কপি হয়েছে!"));
   }
 
   function compressImage(source, w, h) {
@@ -199,7 +199,7 @@ Rules:
 
         copyData(true);
         st.style.color = "#059669";
-        st.innerText = "✅ স্ক্যান ও অটো-কপি সম্পন্ন! এখন ফর্মে গিয়ে 'dss1' ট্যাপ করুন।";
+        st.innerText = "✅ স্ক্যান ও অটো-কপি সম্পন্ন! এখন ফর্মে গিয়ে 'past' ট্যাপ করুন।";
         return;
       } catch (e) { errMsg = e.message; }
     }
@@ -218,7 +218,7 @@ Rules:
     };
     navigator.clipboard.writeText(JSON.stringify(payload)).then(() => {
       if (!silent) {
-        document.getElementById("msg").innerText = "✅ কপি হয়েছে! এখন যাচাইকরণ ফর্মে গিয়ে বুকমার্ক 'dss1'-এ ট্যাপ করুন।";
+        document.getElementById("msg").innerText = "✅ কপি হয়েছে! এখন যাচাইকরণ ফর্মে গিয়ে বুকমার্ক 'past'-এ ট্যাপ করুন।";
       }
     });
   }
