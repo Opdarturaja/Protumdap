@@ -9,12 +9,13 @@
     body { margin: 0; padding: 12px; background: #f3f4f6; color: #111827; }
     .box { max-width: 560px; margin: 0 auto; background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
     h3 { margin: 0 0 10px; color: #1d4ed8; font-size: 16px; }
-    input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+    input, select, textarea { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; font-family: inherit; }
     .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
     .blue { background: #2563eb; color: #fff; }
     .green { background: #059669; color: #fff; font-size: 16px; padding: 14px; }
     .gray { background: #e5e7eb; color: #111827; font-size: 14px; }
     .row { display: flex; gap: 8px; align-items: center; }
+    .copy-mini { width: auto; padding: 8px 12px; margin: 0 0 8px 0; font-size: 13px; background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; white-space: nowrap; }
 
     .cam-wrap { display: none; background: #111; border: 3px solid #111; border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
     #video { width: 100%; height: 220px; object-fit: cover; display: block; background: #000; }
@@ -56,7 +57,7 @@
     <input id="nameBn" placeholder="সম্পূর্ণ নাম (বাংলা)" />
     <label>সম্পূর্ণ নাম (ইংরেজি)</label>
     <input id="nameEn" placeholder="FULL NAME IN ENGLISH" />
-    <label>জাতীয় পরিচিতি নম্বর (এনআইডি)</label>
+    <label>জাতীয় পরিচিতি নম্বর (এনআইডি)</label>
     <input id="nid" placeholder="NID নম্বর" oninput="this.value=toEnDigits(this.value)" />
     <label>জন্ম তারিখ (DD/MM/YYYY)</label>
     <input id="dob" placeholder="DD/MM/YYYY" oninput="this.value=toEnDigits(this.value)" />
@@ -65,6 +66,34 @@
       <option value="নারী">নারী</option>
       <option value="পুরুষ">পুরুষ</option>
     </select>
+
+    <label>পিতার নাম (বাংলা)</label>
+    <div class="row">
+      <input id="fatherBn" placeholder="পিতার নাম (বাংলা)" />
+      <button class="copy-mini" onclick="copyText('fatherBn', this)">কপি</button>
+    </div>
+    <label>পিতার নাম (ইংরেজি)</label>
+    <div class="row">
+      <input id="fatherEn" placeholder="FATHER NAME IN ENGLISH" />
+      <button class="copy-mini" onclick="copyText('fatherEn', this)">কপি</button>
+    </div>
+
+    <label>মাতার নাম (বাংলা)</label>
+    <div class="row">
+      <input id="motherBn" placeholder="মাতার নাম (বাংলা)" />
+      <button class="copy-mini" onclick="copyText('motherBn', this)">কপি</button>
+    </div>
+    <label>মাতার নাম (ইংরেজি)</label>
+    <div class="row">
+      <input id="motherEn" placeholder="MOTHER NAME IN ENGLISH" />
+      <button class="copy-mini" onclick="copyText('motherEn', this)">কপি</button>
+    </div>
+
+    <label>ঠিকানা (সবসময় বাংলায়)</label>
+    <div class="row" style="align-items:flex-start;">
+      <textarea id="addressBn" rows="2" placeholder="ঠিকানা (বাংলায়)"></textarea>
+      <button class="copy-mini" onclick="copyText('addressBn', this)">কপি</button>
+    </div>
   </div>
 
   <button class="btn green" style="margin-top:10px;" onclick="copyData()">⚡ তথ্য কপি করুন</button>
@@ -99,6 +128,17 @@
   function copyBm() {
     const bm = "javascript:(()=>{var s=document.createElement('script');s.src='https://opdarturaja.github.io/Protumdap/step1.js?v='+Date.now();document.body.appendChild(s);})();";
     navigator.clipboard.writeText(bm).then(() => alert("✅ past বুকমার্ক কোড কপি হয়েছে!"));
+  }
+
+  function copyText(id, btn) {
+    const val = document.getElementById(id).value.trim();
+    if (!val) return;
+    navigator.clipboard.writeText(val).then(() => {
+      const old = btn.innerText;
+      btn.innerText = "✓";
+      btn.style.background = "#059669";
+      setTimeout(() => { btn.innerText = old; btn.style.background = "#2563eb"; }, 900);
+    });
   }
 
   function compressImage(source, w, h) {
@@ -168,10 +208,11 @@
 
     const prompt = `Extract Bangladesh NID card details EXACTLY as printed (keep typos verbatim, do NOT auto-correct).
 Rules:
-- Always provide BOTH Bengali and English names (transliterate if one is missing).
+- Always provide BOTH Bengali and English names for the person, father, and mother (transliterate accurately if one language is missing).
+- Always provide address in Bengali (if printed in English, translate/transliterate to natural Bengali).
 - Convert Bengali digits (০-৯) in NID and DOB to English digits (0-9).
 - Return ONLY valid JSON without markdown:
-{"nameBn":"Verbatim Bengali name","nameEn":"VERBATIM ENGLISH CAPS","nid":"English digits only","dob":"DD/MM/YYYY","gender":"নারী or পুরুষ"}`;
+{"nameBn":"Verbatim Bengali name","nameEn":"VERBATIM ENGLISH CAPS","fatherBn":"Verbatim father Bengali","fatherEn":"FATHER ENGLISH CAPS","motherBn":"Verbatim mother Bengali","motherEn":"MOTHER ENGLISH CAPS","addressBn":"ঠিকানা বাংলায়","nid":"English digits only","dob":"DD/MM/YYYY","gender":"নারী or পুরুষ"}`;
 
     let errMsg = "";
     for (const m of MODELS) {
@@ -191,6 +232,11 @@ Rules:
 
         document.getElementById("nameBn").value = d.nameBn || "";
         document.getElementById("nameEn").value = d.nameEn || "";
+        document.getElementById("fatherBn").value = d.fatherBn || "";
+        document.getElementById("fatherEn").value = d.fatherEn || "";
+        document.getElementById("motherBn").value = d.motherBn || "";
+        document.getElementById("motherEn").value = d.motherEn || "";
+        document.getElementById("addressBn").value = d.addressBn || "";
         document.getElementById("nid").value = toEnDigits(d.nid || "").replace(/\D/g, "");
         document.getElementById("dob").value = toEnDigits(d.dob || "");
         if (d.gender === "পুরুষ" || d.gender === "নারী") {
@@ -212,6 +258,11 @@ Rules:
       __dssStep1: true,
       nameBn: document.getElementById("nameBn").value.trim(),
       nameEn: document.getElementById("nameEn").value.trim(),
+      fatherBn: document.getElementById("fatherBn").value.trim(),
+      fatherEn: document.getElementById("fatherEn").value.trim(),
+      motherBn: document.getElementById("motherBn").value.trim(),
+      motherEn: document.getElementById("motherEn").value.trim(),
+      addressBn: document.getElementById("addressBn").value.trim(),
       nid: toEnDigits(document.getElementById("nid").value).replace(/\D/g, ""),
       dob: toEnDigits(document.getElementById("dob").value).trim(),
       gender: document.getElementById("gender").value
@@ -224,7 +275,7 @@ Rules:
   }
 
   function clearFields() {
-    ["nameBn", "nameEn", "nid", "dob"].forEach(id => document.getElementById(id).value = "");
+    ["nameBn", "nameEn", "fatherBn", "fatherEn", "motherBn", "motherEn", "addressBn", "nid", "dob"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("status").innerText = "";
     document.getElementById("msg").innerText = "";
   }
