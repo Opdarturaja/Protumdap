@@ -7,7 +7,7 @@
       }
 
       if (txt.trim().startsWith('javascript:')) {
-        return alert('আপনার ক্লিপবোর্ডে এখনো বুকমার্ক কোডটি কপি করা আছে! আগে স্ক্যানার পেজে গিয়ে NID স্ক্যান করে "তথ্য কপি করুন" বাটনে চাপ দিন।');
+        return alert('আগে স্ক্যানার পেজে গিয়ে NID স্ক্যান করে "তথ্য কপি করুন" বাটনে চাপ দিন।');
       }
 
       const d = JSON.parse(txt);
@@ -82,9 +82,26 @@
       });
 
     } catch (e) {
-      alert('অনুমতি দিন (Allow): ' + e.message);
+      // যদি 'Document is not focused' এরর হয়, তবে এরর না দেখিয়ে পরের ১টি ট্যাপে অটো-রান হবে
+      if (String(e.message || e).toLowerCase().includes('not focused')) {
+        const runOnce = () => {
+          document.removeEventListener('pointerdown', runOnce, true);
+          fillStep1();
+        };
+        document.addEventListener('pointerdown', runOnce, true);
+        return;
+      }
+      alert('এরর: ' + e.message);
     }
   };
 
-  fillStep1();
+  if (!document.hasFocus()) {
+    const runOnce = () => {
+      document.removeEventListener('pointerdown', runOnce, true);
+      fillStep1();
+    };
+    document.addEventListener('pointerdown', runOnce, true);
+  } else {
+    fillStep1();
+  }
 })();
